@@ -1,4 +1,4 @@
-﻿package tests
+package tests
 
 import (
 	"os"
@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/apkfetch/apkfetch/pkg/auth"
+	"github.com/AIwolfie/ApkFetch/pkg/auth"
 )
 
 func TestKeystoreEncryptionRoundtrip(t *testing.T) {
@@ -59,3 +59,4 @@ func TestKeystoreEncryptionRoundtrip(t *testing.T) {
 
 	_ = os.Remove(storeFile)
 }
+

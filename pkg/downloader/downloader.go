@@ -1,4 +1,4 @@
-﻿package downloader
+package downloader
 
 import (
 	"context"
@@ -242,3 +242,4 @@ func SanitizeFilename(name string) string {
 	)
 	return replacer.Replace(name)
 }
+

@@ -1,4 +1,4 @@
-﻿package auth
+package auth
 
 import (
 	"crypto/aes"
@@ -15,7 +15,7 @@ import (
 	"runtime"
 	"time"
 
-	"github.com/apkfetch/apkfetch/pkg/config"
+	"github.com/AIwolfie/ApkFetch/pkg/config"
 )
 
 var (
@@ -167,3 +167,4 @@ func GenerateRandomHex(n int) string {
 	}
 	return hex.EncodeToString(bytes)
 }
+

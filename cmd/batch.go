@@ -1,4 +1,4 @@
-﻿package cmd
+package cmd
 
 import (
 	"bufio"
@@ -7,15 +7,14 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/apkfetch/apkfetch/pkg/auth"
-	"github.com/apkfetch/apkfetch/pkg/playstore"
+	"github.com/AIwolfie/ApkFetch/pkg/auth"
+	"github.com/AIwolfie/ApkFetch/pkg/playstore"
 	"github.com/spf13/cobra"
 )
 
 var (
 	concurrencyFlag int
 	batchOutputFlag string
-	bundleFlag      bool
 )
 
 var batchCmd = &cobra.Command{
@@ -73,7 +72,7 @@ var batchCmd = &cobra.Command{
 						continue
 					}
 
-					term.Info(fmt.Sprintf("Downloading %s...", pkgName))
+					term.Info(fmt.Sprintf("Downloading %s.apk...", pkgName))
 					_, err = client.Download(
 						cmd.Context(),
 						pkgName,
@@ -81,13 +80,14 @@ var batchCmd = &cobra.Command{
 						batchOutputFlag,
 						"",
 						false,
+						false,
 						nil,
 						nil,
 					)
 					if err != nil {
 						term.Warn(fmt.Sprintf("Failed %s: %v", pkgName, err))
 					} else {
-						term.Success(fmt.Sprintf("Finished %s", pkgName))
+						term.Success(fmt.Sprintf("Finished %s.apk", pkgName))
 					}
 				}
 			}()

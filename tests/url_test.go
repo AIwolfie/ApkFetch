@@ -1,9 +1,9 @@
-﻿package tests
+package tests
 
 import (
 	"testing"
 
-	"github.com/apkfetch/apkfetch/pkg/playstore"
+	"github.com/AIwolfie/ApkFetch/pkg/playstore"
 )
 
 func TestParsePackageInput(t *testing.T) {
@@ -81,3 +81,4 @@ func TestParsePackageInput(t *testing.T) {
 		})
 	}
 }
+

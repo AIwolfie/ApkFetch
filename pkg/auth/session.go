@@ -1,4 +1,4 @@
-﻿package auth
+package auth
 
 import (
 	"time"
@@ -35,3 +35,4 @@ func (s *Session) MaskedAccount() string {
 	}
 	return s.Account
 }
+

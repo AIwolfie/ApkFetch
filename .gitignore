@@ -1,0 +1,21 @@
+﻿# Binaries and executables
+apkfetch
+apkfetch.exe
+dist/
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Downloaded files & caches
+downloads/
+*.part
+*.apk
+*.apks
+
+# OS & IDE metadata
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.tmp

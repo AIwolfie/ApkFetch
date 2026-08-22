@@ -1,4 +1,4 @@
-﻿package auth
+package auth
 
 import (
 	"context"
@@ -94,3 +94,4 @@ func (c *CheckinClient) ExchangeTokenForGooglePlay(ctx context.Context, email, t
 
 	return token, nil
 }
+

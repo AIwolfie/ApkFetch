@@ -43,7 +43,7 @@ jobs:
         GOARCH: ${{ matrix.arch }}
         CGO_ENABLED: 0
       run: |
-        go build -ldflags="-s -w -X github.com/apkfetch/apkfetch/cmd.Version=${GITHUB_REF#refs/tags/v}" -o dist/${{ matrix.binary_name }} main.go
+        go build -ldflags="-s -w -X github.com/AIwolfie/ApkFetch/cmd.Version=${GITHUB_REF#refs/tags/v}" -o dist/${{ matrix.binary_name }} main.go
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
@@ -79,3 +79,4 @@ jobs:
         generate_release_notes: true
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+

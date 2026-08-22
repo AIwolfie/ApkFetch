@@ -1,4 +1,4 @@
-﻿package cmd
+package cmd
 
 import (
 	"fmt"
@@ -26,3 +26,4 @@ var versionCmd = &cobra.Command{
 		fmt.Printf("apkfetch version %s (%s, %s/%s, go %s)\n", Version, BuildDate, runtime.GOOS, runtime.GOARCH, runtime.Version())
 	},
 }
+

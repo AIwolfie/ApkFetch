@@ -1,10 +1,10 @@
-﻿package cmd
+package cmd
 
 import (
 	"fmt"
 
-	"github.com/apkfetch/apkfetch/pkg/auth"
-	"github.com/apkfetch/apkfetch/pkg/playstore"
+	"github.com/AIwolfie/ApkFetch/pkg/auth"
+	"github.com/AIwolfie/ApkFetch/pkg/playstore"
 	"github.com/spf13/cobra"
 )
 
@@ -59,3 +59,4 @@ var infoCmd = &cobra.Command{
 		return nil
 	},
 }
+

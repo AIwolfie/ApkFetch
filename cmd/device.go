@@ -1,10 +1,10 @@
-﻿package cmd
+package cmd
 
 import (
 	"fmt"
 
-	"github.com/apkfetch/apkfetch/pkg/config"
-	"github.com/apkfetch/apkfetch/pkg/playstore"
+	"github.com/AIwolfie/ApkFetch/pkg/config"
+	"github.com/AIwolfie/ApkFetch/pkg/playstore"
 	"github.com/spf13/cobra"
 )
 
@@ -31,7 +31,7 @@ var deviceListCmd = &cobra.Command{
 		for name, p := range playstore.DeviceProfiles {
 			prefix := "  "
 			if name == current {
-				prefix = "✓ "
+				prefix = "? "
 			}
 			term.Info(fmt.Sprintf("%s%s (%s, Android %s, SDK %d, ABIs: %v)",
 				prefix, name, p.Manufacturer, p.PlatformVersion, p.SDKVersion, p.SupportedABIs))
@@ -78,3 +78,4 @@ func init() {
 	deviceCmd.AddCommand(deviceSetCmd)
 	rootCmd.AddCommand(deviceCmd)
 }
+

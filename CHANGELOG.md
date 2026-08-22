@@ -18,3 +18,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Session inspection and logout commands (`apkfetch whoami`, `apkfetch logout`).
 - Global JSON output mode (`--json`) for automation.
 - Cross-platform release workflows for macOS, Linux, and Windows.
+

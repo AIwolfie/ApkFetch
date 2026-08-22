@@ -1,4 +1,4 @@
-﻿package auth
+package auth
 
 import (
 	"context"
@@ -22,8 +22,8 @@ const (
 	GoogleTokenEndpoint = "https://oauth2.googleapis.com/token"
 	GoogleUserinfoURL   = "https://www.googleapis.com/oauth2/v2/userinfo"
 	
-	// Default client ID and scopes for Google Play Client OAuth access
-	PlayOAuthScope     = "https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/googleplay"
+	// Standard Google identity scopes (supported by all Google OAuth web clients)
+	StandardOAuthScope = "openid https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile"
 	DefaultOAuthPort   = 8484
 )
 
@@ -40,9 +40,9 @@ type OAuthFlow struct {
 func NewOAuthFlow() *OAuthFlow {
 	verifier := GenerateRandomHex(32)
 	return &OAuthFlow{
-		// Official standard Google Android/Play Developer Tools client identifier
+		// Google Chrome / Android OAuth client ID supporting PKCE
 		ClientID:     "32555940559.apps.googleusercontent.com",
-		ClientSecret: "", // Public client with PKCE
+		ClientSecret: "",
 		Port:         DefaultOAuthPort,
 		State:        GenerateRandomHex(16),
 		CodeVerifier: verifier,
@@ -61,7 +61,7 @@ func (o *OAuthFlow) BuildAuthURL() string {
 	params.Set("client_id", o.ClientID)
 	params.Set("response_type", "code")
 	params.Set("redirect_uri", fmt.Sprintf("http://127.0.0.1:%d/callback", o.Port))
-	params.Set("scope", PlayOAuthScope)
+	params.Set("scope", StandardOAuthScope)
 	params.Set("state", o.State)
 	params.Set("code_challenge", o.GeneratePKCEChallenge())
 	params.Set("code_challenge_method", "S256")
@@ -80,7 +80,7 @@ func OpenBrowser(targetURL string) error {
 		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", targetURL)
 	case "darwin":
 		cmd = exec.Command("open", targetURL)
-	default: // linux, bsd
+	default:
 		cmd = exec.Command("xdg-open", targetURL)
 	}
 
@@ -98,11 +98,9 @@ type AuthCallbackResult struct {
 func (o *OAuthFlow) StartCallbackServer(ctx context.Context) (chan AuthCallbackResult, error) {
 	resultCh := make(chan AuthCallbackResult, 1)
 
-	// Try binding to port
 	addr := fmt.Sprintf("127.0.0.1:%d", o.Port)
 	listener, err := net.Listen("tcp", addr)
 	if err != nil {
-		// Fallback to ephemeral port if 8484 is busy
 		listener, err = net.Listen("tcp", "127.0.0.1:0")
 		if err != nil {
 			return nil, fmt.Errorf("failed to start local OAuth listener: %w", err)
@@ -128,7 +126,7 @@ func (o *OAuthFlow) StartCallbackServer(ctx context.Context) (chan AuthCallbackR
 			fmt.Fprintf(w, `<!DOCTYPE html>
 <html>
 <head><title>APKFetch - Authentication Failed</title><style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;text-align:center;padding:50px;background:#0d1117;color:#f0f6fc;}.box{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:30px;max-width:500px;margin:0 auto;}.err{color:#f85149;font-size:24px;font-weight:bold;margin-bottom:15px;}</style></head>
-<body><div class="box"><div class="err">✕ Authentication Error</div><p>%s</p><p>You can close this tab and try again in the terminal.</p></div></body></html>`, htmlEscape(errParam))
+<body><div class="box"><div class="err">ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ Authentication Error</div><p>%s</p><p>You can close this tab and try again in the terminal.</p></div></body></html>`, htmlEscape(errParam))
 			resultCh <- AuthCallbackResult{Error: errParam}
 			return
 		}
@@ -155,7 +153,7 @@ func (o *OAuthFlow) StartCallbackServer(ctx context.Context) (chan AuthCallbackR
 </head>
 <body>
   <div class="card">
-    <div class="icon">✓</div>
+    <div class="icon">ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ</div>
     <h1>Authentication Successful</h1>
     <p>APKFetch has securely received your session. You can now close this browser tab and return to your terminal.</p>
     <div class="badge">Connected to Google Play</div>
@@ -229,7 +227,6 @@ func (o *OAuthFlow) ExchangeCode(ctx context.Context, code string) (*Session, er
 		return nil, errors.New("no access token received from Google")
 	}
 
-	// Fetch user email
 	accountEmail, err := FetchUserEmail(ctx, tokenResp.AccessToken)
 	if err != nil {
 		accountEmail = "authenticated_user@gmail.com"

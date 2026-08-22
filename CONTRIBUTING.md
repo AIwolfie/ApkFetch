@@ -10,7 +10,7 @@ Thank you for your interest in contributing to APKFetch!
 
 ### Build & Run Locally
 ```bash
-git clone https://github.com/apkfetch/apkfetch.git
+git clone https://github.com/AIwolfie/ApkFetch.git
 cd apkfetch
 go mod download
 go build -o apkfetch main.go
@@ -26,3 +26,4 @@ go test -v ./...
 2. Format code with `go fmt ./...`.
 3. Adhere to the clean separation between CLI, Auth, Play Store, Downloader, and Config modules.
 4. Never log or leak authentication secrets or tokens.
+

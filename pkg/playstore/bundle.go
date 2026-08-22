@@ -1,4 +1,4 @@
-﻿package playstore
+package playstore
 
 import (
 	"archive/zip"
@@ -50,3 +50,4 @@ func CreateAPKSBundle(sourceDir string, targetAPKSPath string) error {
 
 	return nil
 }
+

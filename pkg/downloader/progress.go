@@ -1,8 +1,10 @@
-﻿package downloader
+package downloader
 
 import (
 	"fmt"
 	"io"
+	"os"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -21,10 +23,18 @@ type ProgressBar struct {
 	writer       io.Writer
 	finished     bool
 	quiet        bool
+	isUTF8       bool
 }
 
 func NewProgressBar(title string, totalBytes int64, writer io.Writer, quiet bool) *ProgressBar {
 	now := time.Now()
+	isUTF8 := true
+	if runtime.GOOS == "windows" {
+		if os.Getenv("WT_SESSION") == "" && os.Getenv("ANSICON") == "" && os.Getenv("ConEmuPID") == "" {
+			isUTF8 = false
+		}
+	}
+
 	return &ProgressBar{
 		title:        title,
 		totalBytes:   totalBytes,
@@ -34,6 +44,7 @@ func NewProgressBar(title string, totalBytes int64, writer io.Writer, quiet bool
 		lastBytes:    0,
 		writer:       writer,
 		quiet:        quiet,
+		isUTF8:       isUTF8,
 	}
 }
 
@@ -56,7 +67,6 @@ func (p *ProgressBar) Update(current int64) {
 			if p.speed == 0 {
 				p.speed = currentSpeed
 			} else {
-				// Smooth exponential moving average
 				p.speed = 0.7*p.speed + 0.3*currentSpeed
 			}
 		}
@@ -67,7 +77,7 @@ func (p *ProgressBar) Update(current int64) {
 }
 
 func (p *ProgressBar) render() {
-	width := 32
+	width := 30
 	percent := 0.0
 	if p.totalBytes > 0 {
 		percent = float64(p.currentBytes) / float64(p.totalBytes)
@@ -80,17 +90,19 @@ func (p *ProgressBar) render() {
 	if filled > width {
 		filled = width
 	}
-	bar := strings.Repeat("█", filled) + strings.Repeat("░", width-filled)
 
-	// Format sizes and speed
+	var bar string
+	if p.isUTF8 {
+		bar = strings.Repeat("█", filled) + strings.Repeat("░", width-filled)
+	} else {
+		bar = "[" + strings.Repeat("=", filled) + strings.Repeat(" ", width-filled) + "]"
+	}
+
 	currFormatted := FormatBytes(p.currentBytes)
 	totFormatted := FormatBytes(p.totalBytes)
 	speedFormatted := FormatBytes(int64(p.speed)) + "/s"
-
-	// Format percentage
 	pctStr := fmt.Sprintf("%3.0f%%", percent*100)
 
-	// Render line
 	fmt.Fprintf(p.writer, "\r  %s  %s  %s / %s  %s", bar, pctStr, currFormatted, totFormatted, speedFormatted)
 }
 
@@ -108,7 +120,6 @@ func (p *ProgressBar) Finish() {
 	fmt.Fprintln(p.writer)
 }
 
-// FormatBytes formats byte count into human-readable representation.
 func FormatBytes(b int64) string {
 	const unit = 1024
 	if b < unit {

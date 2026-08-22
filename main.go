@@ -1,7 +1,8 @@
-﻿package main
+package main
 
-import "github.com/apkfetch/apkfetch/cmd"
+import "github.com/AIwolfie/ApkFetch/cmd"
 
 func main() {
 	cmd.Execute()
 }
+

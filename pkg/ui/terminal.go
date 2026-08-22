@@ -1,10 +1,11 @@
-﻿package ui
+package ui
 
 import (
 	"encoding/json"
 	"fmt"
 	"io"
 	"os"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -12,12 +13,13 @@ import (
 
 // Terminal handles formatted console rendering with colors, tables, boxes, and spinners.
 type Terminal struct {
-	mu        sync.Mutex
-	quiet     bool
-	jsonMode  bool
-	noColor   bool
-	out       io.Writer
-	errOut    io.Writer
+	mu       sync.Mutex
+	quiet    bool
+	jsonMode bool
+	noColor  bool
+	isUTF8   bool
+	out      io.Writer
+	errOut   io.Writer
 }
 
 var (
@@ -26,10 +28,19 @@ var (
 
 func NewTerminal(out, errOut io.Writer) *Terminal {
 	noColor := os.Getenv("NO_COLOR") != "" || os.Getenv("TERM") == "dumb"
+	
+	isUTF8 := true
+	if runtime.GOOS == "windows" {
+		if os.Getenv("WT_SESSION") == "" && os.Getenv("ANSICON") == "" && os.Getenv("ConEmuPID") == "" {
+			isUTF8 = false
+		}
+	}
+
 	return &Terminal{
 		out:      out,
 		errOut:   errOut,
 		noColor:  noColor,
+		isUTF8:   isUTF8,
 		quiet:    false,
 		jsonMode: false,
 	}
@@ -85,31 +96,33 @@ func (t *Terminal) Header(version string) {
 	if t.quiet || t.jsonMode {
 		return
 	}
-	fmt.Fprintf(t.out, "%s %s\n", t.color(Cyan+Bold, "◉ APKFetch"), t.color(Gray, version))
-}
-
-func (t *Terminal) Banner(version string) {
-	if t.quiet || t.jsonMode {
-		return
+	bullet := "*"
+	if t.isUTF8 {
+		bullet = "Ã¢â€”â€°"
 	}
-	banner := ` ⣎⣱ ⣀⡀ ⡇⡠ ⣏⡉ ⢀⡀ ⣰⡀ ⢀⣀ ⣇⡀
- ⠇⠸ ⡧⠜ ⠏⠢ ⠇  ⠣⠭ ⠘⠤ ⠣⠤ ⠇⠸`
-	fmt.Fprintln(t.out, t.color(Cyan+Bold, banner))
-	fmt.Fprintf(t.out, " %s %s\n\n", t.color(White+Bold, "APKFetch"), t.color(Gray, version))
+	fmt.Fprintf(t.out, "%s %s\n", t.color(Cyan+Bold, bullet+" APKFetch"), t.color(Gray, version))
 }
 
 func (t *Terminal) Step(msg string) {
 	if t.quiet || t.jsonMode {
 		return
 	}
-	fmt.Fprintf(t.out, "  %s %s\n", t.color(Blue, "→"), msg)
+	arr := "->"
+	if t.isUTF8 {
+		arr = "Ã¢â€ â€™"
+	}
+	fmt.Fprintf(t.out, "  %s %s\n", t.color(Blue, arr), msg)
 }
 
 func (t *Terminal) Success(msg string) {
 	if t.quiet || t.jsonMode {
 		return
 	}
-	fmt.Fprintf(t.out, "  %s %s\n", t.color(Green+Bold, "✓"), msg)
+	check := "[OK]"
+	if t.isUTF8 {
+		check = "Ã¢Å“â€œ"
+	}
+	fmt.Fprintf(t.out, "  %s %s\n", t.color(Green+Bold, check), msg)
 }
 
 func (t *Terminal) Warn(msg string) {
@@ -169,16 +182,25 @@ func (t *Terminal) PrintBox(title string, rows [][2]string) {
 		width = 45
 	}
 
-	topBorder := "┌" + strings.Repeat("─", width-2) + "┐"
-	midBorder := "├" + strings.Repeat("─", width-2) + "┤"
-	botBorder := "└" + strings.Repeat("─", width-2) + "┘"
+	var topBorder, midBorder, botBorder, vert string
+	if t.isUTF8 {
+		topBorder = "Ã¢â€Å’" + strings.Repeat("Ã¢â€â‚¬", width-2) + "Ã¢â€Â"
+		midBorder = "Ã¢â€Å“" + strings.Repeat("Ã¢â€â‚¬", width-2) + "Ã¢â€Â¤"
+		botBorder = "Ã¢â€â€" + strings.Repeat("Ã¢â€â‚¬", width-2) + "Ã¢â€Ëœ"
+		vert = "Ã¢â€â€š"
+	} else {
+		topBorder = "+" + strings.Repeat("-", width-2) + "+"
+		midBorder = "+" + strings.Repeat("-", width-2) + "+"
+		botBorder = "+" + strings.Repeat("-", width-2) + "+"
+		vert = "|"
+	}
 
 	fmt.Fprintln(t.out, t.color(Cyan, topBorder))
 	titlePad := width - 3 - len(title)
 	if titlePad < 0 {
 		titlePad = 0
 	}
-	fmt.Fprintf(t.out, "│ %s%s│\n", t.color(Bold, title), strings.Repeat(" ", titlePad))
+	fmt.Fprintf(t.out, "%s %s%s%s\n", vert, t.color(Bold, title), strings.Repeat(" ", titlePad), vert)
 	fmt.Fprintln(t.out, t.color(Cyan, midBorder))
 
 	for _, r := range rows {
@@ -188,7 +210,7 @@ func (t *Terminal) PrintBox(title string, rows [][2]string) {
 		if pad < 1 {
 			pad = 1
 		}
-		fmt.Fprintf(t.out, "│ %s%s%s │\n", t.color(Dim, key), strings.Repeat(" ", pad), val)
+		fmt.Fprintf(t.out, "%s %s%s%s %s\n", vert, t.color(Dim, key), strings.Repeat(" ", pad), val, vert)
 	}
 
 	fmt.Fprintln(t.out, t.color(Cyan, botBorder))
@@ -226,7 +248,11 @@ func (t *Terminal) StartSpinner(msg string) *Spinner {
 		return s
 	}
 
-	frames := []string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"}
+	frames := []string{"-", "\\", "|", "/"}
+	if t.isUTF8 {
+		frames = []string{"Ã¢Â â€¹", "Ã¢Â â„¢", "Ã¢Â Â¹", "Ã¢Â Â¸", "Ã¢Â Â¼", "Ã¢Â Â´", "Ã¢Â Â¦", "Ã¢Â Â§", "Ã¢Â â€¡", "Ã¢Â Â"}
+	}
+
 	go func() {
 		defer close(s.doneCh)
 		idx := 0

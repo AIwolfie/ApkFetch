@@ -1,4 +1,4 @@
-﻿package config
+package config
 
 import (
 	"encoding/json"
@@ -219,3 +219,4 @@ func (c *Config) Set(key, value string) error {
 
 	return Save(c)
 }
+

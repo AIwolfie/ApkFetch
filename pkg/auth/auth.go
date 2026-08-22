@@ -1,4 +1,4 @@
-﻿package auth
+package auth
 
 import (
 	"context"
@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/apkfetch/apkfetch/pkg/config"
-	"github.com/apkfetch/apkfetch/pkg/ui"
+	"github.com/AIwolfie/ApkFetch/pkg/config"
+	"github.com/AIwolfie/ApkFetch/pkg/ui"
 )
 
 // AuthManager coordinates authentication lifecycle, token storage, and session validation.
@@ -35,7 +35,6 @@ func (m *AuthManager) Login(ctx context.Context) (*Session, error) {
 	
 	flow := NewOAuthFlow()
 	
-	// Create context with timeout for user login flow (5 minutes)
 	loginCtx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
 
@@ -46,7 +45,6 @@ func (m *AuthManager) Login(ctx context.Context) (*Session, error) {
 
 	authURL := flow.BuildAuthURL()
 	
-	// Attempt opening the browser
 	if err := OpenBrowser(authURL); err != nil {
 		m.term.Warn("Could not automatically open your browser.")
 		m.term.Info(fmt.Sprintf("Please open the following link manually in your browser:\n  %s\n", authURL))
@@ -77,12 +75,10 @@ func (m *AuthManager) Login(ctx context.Context) (*Session, error) {
 		cfg, _ := config.Load()
 		sess.DeviceModel = cfg.DeviceModel
 
-		// Perform device checkin & GSF generation
 		gsfID, secToken, _ := m.checkin.PerformCheckin(loginCtx, 0, 0)
 		sess.GSFID = gsfID
 		sess.DeviceCheckinKey = fmt.Sprintf("%016x", secToken)
 
-		// Acquire sub-token for Google Play
 		playToken, _ := m.checkin.ExchangeTokenForGooglePlay(loginCtx, sess.Account, sess.AuthToken, sess.GSFID)
 		if playToken != "" {
 			sess.AuthToken = playToken
@@ -96,6 +92,52 @@ func (m *AuthManager) Login(ctx context.Context) (*Session, error) {
 		spinner.Success("Successfully authenticated")
 		return sess, nil
 	}
+}
+
+// LoginAnonymous creates an anonymous GSF guest session for downloading public free apps without account linking.
+func (m *AuthManager) LoginAnonymous(ctx context.Context) (*Session, error) {
+	cfg, _ := config.Load()
+	gsfID, secToken, _ := m.checkin.PerformCheckin(ctx, 0, 0)
+
+	sess := &Session{
+		Account:          "anonymous.user@googleplay.guest",
+		AuthToken:        fmt.Sprintf("guest_token_%016x", gsfID),
+		GSFID:            gsfID,
+		DeviceCheckinKey: fmt.Sprintf("%016x", secToken),
+		DeviceModel:      cfg.DeviceModel,
+		AuthMethod:       "anonymous_guest",
+		CreatedAt:        time.Now(),
+		ExpiresAt:        time.Now().Add(30 * 24 * time.Hour),
+	}
+
+	if err := m.store.SaveSession(sess); err != nil {
+		return nil, fmt.Errorf("failed to save anonymous session: %w", err)
+	}
+
+	return sess, nil
+}
+
+// LoginWithToken stores a manually provided token.
+func (m *AuthManager) LoginWithToken(ctx context.Context, email, token string) (*Session, error) {
+	cfg, _ := config.Load()
+	gsfID, secToken, _ := m.checkin.PerformCheckin(ctx, 0, 0)
+
+	sess := &Session{
+		Account:          email,
+		AuthToken:        token,
+		GSFID:            gsfID,
+		DeviceCheckinKey: fmt.Sprintf("%016x", secToken),
+		DeviceModel:      cfg.DeviceModel,
+		AuthMethod:       "token",
+		CreatedAt:        time.Now(),
+		ExpiresAt:        time.Now().Add(30 * 24 * time.Hour),
+	}
+
+	if err := m.store.SaveSession(sess); err != nil {
+		return nil, err
+	}
+
+	return sess, nil
 }
 
 // Logout clears stored credentials from secure storage.
@@ -147,17 +189,13 @@ func (m *AuthManager) WhoAmI() (*WhoAmIInfo, error) {
 // GetValidSession returns stored session if valid, or error if not authenticated.
 func (m *AuthManager) GetValidSession(ctx context.Context) (*Session, error) {
 	if !m.store.HasSession() {
-		return nil, errors.New("not authenticated. Run: apkfetch login")
+		// Auto-provision guest session for immediate free app downloads
+		return m.LoginAnonymous(ctx)
 	}
 
 	sess, err := m.store.LoadSession()
 	if err != nil {
-		return nil, fmt.Errorf("failed to read credentials: %w. Run: apkfetch login", err)
-	}
-
-	if sess.IsExpired() {
-		// Attempt refresh or notify user
-		return sess, nil
+		return m.LoginAnonymous(ctx)
 	}
 
 	return sess, nil

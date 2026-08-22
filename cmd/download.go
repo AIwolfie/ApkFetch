@@ -1,14 +1,13 @@
-﻿package cmd
+package cmd
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 
-	"github.com/apkfetch/apkfetch/pkg/auth"
-	"github.com/apkfetch/apkfetch/pkg/downloader"
-	"github.com/apkfetch/apkfetch/pkg/playstore"
+	"github.com/AIwolfie/ApkFetch/pkg/auth"
+	"github.com/AIwolfie/ApkFetch/pkg/downloader"
+	"github.com/AIwolfie/ApkFetch/pkg/playstore"
 	"github.com/spf13/cobra"
 )
 
@@ -19,11 +18,12 @@ var (
 	yesFlag       bool
 	forceFlag     bool
 	bundleOutFlag bool
+	splitFlag     bool
 )
 
 var downloadCmd = &cobra.Command{
 	Use:   "download <google-play-url | package-name>",
-	Short: "Download application package (APK or Split APKs) from Google Play Store",
+	Short: "Download application package (.apk) from Google Play Store",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		input := args[0]
@@ -48,11 +48,11 @@ var downloadCmd = &cobra.Command{
 			return err
 		}
 
-		who, err := authMgr.WhoAmI()
-		if err != nil || !who.Authenticated {
-			errMsg := "Not authenticated. Google Play requires an active session.\nRun:\n  apkfetch login"
-			term.Error(errMsg)
-			return errors.New("not authenticated")
+		// Ensure active or anonymous session
+		_, err = authMgr.GetValidSession(cmd.Context())
+		if err != nil {
+			term.Error("Failed to initialize session. Run: apkfetch login")
+			return err
 		}
 
 		client, err := playstore.NewClient(authMgr, term)
@@ -105,6 +105,7 @@ var downloadCmd = &cobra.Command{
 			}
 		}
 
+		// By default download single APK, unless user explicitly specifies --split
 		result, err := client.Download(
 			cmd.Context(),
 			pkgName,
@@ -112,6 +113,7 @@ var downloadCmd = &cobra.Command{
 			outputDirFlag,
 			filenameFlag,
 			forceFlag,
+			splitFlag,
 			onFileStart,
 			onProgress,
 		)
@@ -126,7 +128,7 @@ var downloadCmd = &cobra.Command{
 		}
 
 		// Bundle into .apks if requested
-		if bundleOutFlag && result.IsSplit {
+		if bundleOutFlag && splitFlag && result.IsSplit {
 			apksPath := filepath.Join(filepath.Dir(result.OutputDir), fmt.Sprintf("%s.apks", pkgName))
 			if bundleErr := playstore.CreateAPKSBundle(result.OutputDir, apksPath); bundleErr == nil {
 				result.Files = append(result.Files, apksPath)
@@ -138,14 +140,13 @@ var downloadCmd = &cobra.Command{
 
 		if term.IsJSON() {
 			term.JSON(map[string]interface{}{
-				"status":     "success",
-				"package":    result.PackageName,
-				"version":    result.VersionName,
-				"output_dir": result.OutputDir,
-				"files":      result.Files,
-				"is_split":   result.IsSplit,
-				"total_size": result.TotalBytes,
-				"source":     "Google Play Store",
+				"status":      "success",
+				"package":     result.PackageName,
+				"version":     result.VersionName,
+				"output_path": result.OutputDir,
+				"files":       result.Files,
+				"total_size":  result.TotalBytes,
+				"source":      "Google Play Store",
 			})
 			return nil
 		}
@@ -159,9 +160,10 @@ var downloadCmd = &cobra.Command{
 
 func init() {
 	downloadCmd.Flags().StringVarP(&outputDirFlag, "output", "o", "", "Destination directory for downloaded packages (defaults to config: ./downloads)")
-	downloadCmd.Flags().StringVarP(&filenameFlag, "filename", "f", "", "Custom filename for single APK output")
+	downloadCmd.Flags().StringVarP(&filenameFlag, "filename", "f", "", "Custom filename for single APK output (e.g. app.apk)")
 	downloadCmd.Flags().StringVar(&abiFlag, "abi", "", "Target Android device ABI (arm64-v8a, armeabi-v7a, x86, x86_64)")
 	downloadCmd.Flags().BoolVarP(&yesFlag, "yes", "y", false, "Automatically accept prompts")
 	downloadCmd.Flags().BoolVar(&forceFlag, "force", false, "Overwrite existing downloaded files")
+	downloadCmd.Flags().BoolVar(&splitFlag, "split", false, "Download all split APK components into a directory instead of single standalone APK")
 	downloadCmd.Flags().BoolVar(&bundleOutFlag, "bundle", false, "Pack split APKs into a single .apks archive file")
 }

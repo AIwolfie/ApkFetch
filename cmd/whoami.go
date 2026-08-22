@@ -1,7 +1,7 @@
-﻿package cmd
+package cmd
 
 import (
-	"github.com/apkfetch/apkfetch/pkg/auth"
+	"github.com/AIwolfie/ApkFetch/pkg/auth"
 	"github.com/spf13/cobra"
 )
 
@@ -43,3 +43,4 @@ var whoamiCmd = &cobra.Command{
 		return nil
 	},
 }
+

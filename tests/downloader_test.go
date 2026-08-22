@@ -1,4 +1,4 @@
-﻿package tests
+package tests
 
 import (
 	"context"
@@ -11,8 +11,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/apkfetch/apkfetch/pkg/downloader"
-	"github.com/apkfetch/apkfetch/pkg/playstore"
+	"github.com/AIwolfie/ApkFetch/pkg/downloader"
+	"github.com/AIwolfie/ApkFetch/pkg/playstore"
 )
 
 func TestDownloaderWithChecksumAndResume(t *testing.T) {
@@ -117,3 +117,4 @@ func stringContains(s, substr string) bool {
 	}
 	return false
 }
+

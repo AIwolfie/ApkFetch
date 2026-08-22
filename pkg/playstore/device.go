@@ -1,4 +1,4 @@
-﻿package playstore
+package playstore
 
 import (
 	"fmt"
@@ -111,3 +111,4 @@ func (p *DeviceProfile) GetDeviceConfig() string {
 	return fmt.Sprintf("touchScreen=3&keyboard=1&navigation=1&screenLayout=2&hasHardKeyboard=0&hasFiveWayNavigation=0&density=%d&screenWidth=%d&screenHeight=%d&glEsVersion=%d",
 		p.ScreenDensity, p.ScreenWidth, p.ScreenHeight, p.GLVersion)
 }
+

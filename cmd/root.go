@@ -1,9 +1,9 @@
-﻿package cmd
+package cmd
 
 import (
 	"os"
 
-	"github.com/apkfetch/apkfetch/pkg/ui"
+	"github.com/AIwolfie/ApkFetch/pkg/ui"
 	"github.com/spf13/cobra"
 )
 
@@ -20,8 +20,9 @@ var (
 	term = ui.DefaultTerminal
 
 	rootCmd = &cobra.Command{
-		Use:   "apkfetch",
-		Short: "APKFetch — Cross-Platform Google Play Store Downloader CLI",
+		Use:     "apkfetch",
+		Version: Version,
+		Short:   "APKFetch ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Cross-Platform Google Play Store Downloader CLI",
 		Long: `APKFetch is a modern, cross-platform CLI tool for securely authenticating 
 and downloading Android application packages (APK and Split APKs) directly 
 from the Google Play Store.`,
@@ -61,6 +62,8 @@ func init() {
 	rootCmd.AddCommand(downloadCmd)
 	rootCmd.AddCommand(infoCmd)
 	rootCmd.AddCommand(configCmd)
+	rootCmd.AddCommand(deviceCmd)
+	rootCmd.AddCommand(batchCmd)
 	rootCmd.AddCommand(updateCmd)
 	rootCmd.AddCommand(versionCmd)
 }

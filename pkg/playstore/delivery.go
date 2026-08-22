@@ -1,4 +1,4 @@
-﻿package playstore
+package playstore
 
 import (
 	"encoding/json"
@@ -59,3 +59,4 @@ func (d *DeliveryPackage) SaveMetadataJSON(dirPath string) error {
 
 	return os.WriteFile(metaPath, data, 0644)
 }
+

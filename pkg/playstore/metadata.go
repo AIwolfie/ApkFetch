@@ -1,4 +1,4 @@
-﻿package playstore
+package playstore
 
 import (
 	"context"
@@ -184,9 +184,9 @@ func (m *MetadataClient) FetchMetadata(ctx context.Context, pkgName string) (*Ap
 					}
 					if agg, ok := schema["aggregateRating"].(map[string]interface{}); ok {
 						if ratingVal, ok := agg["ratingValue"].(string); ok {
-							meta.Rating = ratingVal + " ★"
+							meta.Rating = ratingVal + " ?"
 						} else if ratingFloat, ok := agg["ratingValue"].(float64); ok {
-							meta.Rating = fmt.Sprintf("%.1f ★", ratingFloat)
+							meta.Rating = fmt.Sprintf("%.1f ?", ratingFloat)
 						}
 					}
 					if offers, ok := schema["offers"].([]interface{}); ok && len(offers) > 0 {
@@ -222,3 +222,4 @@ func cleanHTML(s string) string {
 	s = strings.ReplaceAll(s, "&gt;", ">")
 	return strings.TrimSpace(s)
 }
+

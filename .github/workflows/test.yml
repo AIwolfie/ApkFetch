@@ -37,3 +37,4 @@ jobs:
 
     - name: Build Binary
       run: go build -v -o apkfetch main.go
+

@@ -1,4 +1,4 @@
-﻿package downloader
+package downloader
 
 import (
 	"crypto/sha1"
@@ -78,3 +78,4 @@ func ComputeSHA256(filePath string) (string, error) {
 	}
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
+

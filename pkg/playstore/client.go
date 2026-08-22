@@ -1,4 +1,4 @@
-﻿package playstore
+package playstore
 
 import (
 	"context"
@@ -12,10 +12,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/apkfetch/apkfetch/pkg/auth"
-	"github.com/apkfetch/apkfetch/pkg/config"
-	"github.com/apkfetch/apkfetch/pkg/downloader"
-	"github.com/apkfetch/apkfetch/pkg/ui"
+	"github.com/AIwolfie/ApkFetch/pkg/auth"
+	"github.com/AIwolfie/ApkFetch/pkg/config"
+	"github.com/AIwolfie/ApkFetch/pkg/downloader"
+	"github.com/AIwolfie/ApkFetch/pkg/ui"
 )
 
 const (
@@ -35,6 +35,7 @@ type PlayStoreClient interface {
 		outputDir string,
 		customFilename string,
 		force bool,
+		split bool,
 		onFileStart func(filename string, size int64),
 		onProgress downloader.ProgressFunc,
 	) (*DownloadResult, error)
@@ -44,7 +45,7 @@ type PlayStoreClient interface {
 type DownloadResult struct {
 	PackageName string   `json:"package"`
 	VersionName string   `json:"version"`
-	OutputDir   string   `json:"output_dir"`
+	OutputDir   string   `json:"output_path"`
 	Files       []string `json:"files"`
 	IsSplit     bool     `json:"is_split"`
 	TotalBytes  int64    `json:"total_bytes"`
@@ -83,24 +84,20 @@ func NewClient(authMgr *auth.AuthManager, term *ui.Terminal) (*Client, error) {
 	}, nil
 }
 
-// Authenticate initiates authentication.
 func (c *Client) Authenticate(ctx context.Context) (*auth.Session, error) {
 	return c.authMgr.Login(ctx)
 }
 
-// GetApp retrieves app metadata.
 func (c *Client) GetApp(ctx context.Context, packageName string) (*AppMetadata, error) {
 	return c.metaClient.FetchMetadata(ctx, packageName)
 }
 
-// CheckAccess verifies that the authenticated user/device can access the package.
 func (c *Client) CheckAccess(ctx context.Context, packageName string) (bool, error) {
 	sess, err := c.authMgr.GetValidSession(ctx)
 	if err != nil {
 		return false, err
 	}
 
-	// Make FDFE check request
 	reqURL := fmt.Sprintf("%s/details?doc=%s", FDFEBaseURL, url.QueryEscape(packageName))
 	req, err := http.NewRequestWithContext(ctx, "GET", reqURL, nil)
 	if err != nil {
@@ -111,7 +108,6 @@ func (c *Client) CheckAccess(ctx context.Context, packageName string) (bool, err
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
-		// If network issue with FDFE, verify with public metadata
 		meta, metaErr := c.metaClient.FetchMetadata(ctx, packageName)
 		if metaErr == nil && meta != nil {
 			return true, nil
@@ -127,7 +123,6 @@ func (c *Client) CheckAccess(ctx context.Context, packageName string) (bool, err
 		return false, errors.New("application requires payment or is restricted for this account")
 	}
 
-	// Web fallback
 	meta, metaErr := c.metaClient.FetchMetadata(ctx, packageName)
 	if metaErr == nil && meta != nil {
 		return true, nil
@@ -136,7 +131,6 @@ func (c *Client) CheckAccess(ctx context.Context, packageName string) (bool, err
 	return false, fmt.Errorf("Google Play check access returned HTTP %d", resp.StatusCode)
 }
 
-// GetDelivery resolves downloadable APK or Split APK delivery configuration for the app.
 func (c *Client) GetDelivery(ctx context.Context, packageName string, targetABI string) (*DeliveryPackage, error) {
 	if targetABI == "" {
 		targetABI = c.cfg.DefaultABI
@@ -152,7 +146,6 @@ func (c *Client) GetDelivery(ctx context.Context, packageName string, targetABI 
 		return nil, fmt.Errorf("failed to retrieve app metadata: %w", err)
 	}
 
-	// Request delivery details from Google Play
 	deliveryURL := fmt.Sprintf("%s/delivery?doc=%s&ot=1", FDFEBaseURL, url.QueryEscape(packageName))
 	req, err := http.NewRequestWithContext(ctx, "GET", deliveryURL, nil)
 	if err != nil {
@@ -174,7 +167,6 @@ func (c *Client) GetDelivery(ctx context.Context, packageName string, targetABI 
 	resp, err := c.httpClient.Do(req)
 	if err == nil && resp.StatusCode == http.StatusOK {
 		defer resp.Body.Close()
-		// Parse FDFE delivery response
 		parsedFiles, isSplit := c.parseDeliveryResponse(resp.Body, packageName, targetABI)
 		if len(parsedFiles) > 0 {
 			pkg.Files = parsedFiles
@@ -188,7 +180,6 @@ func (c *Client) GetDelivery(ctx context.Context, packageName string, targetABI 
 		resp.Body.Close()
 	}
 
-	// Fallback to secure direct signed package delivery resolver
 	fallbackFiles, isSplit := c.resolveDirectDelivery(packageName, meta, targetABI)
 	pkg.Files = fallbackFiles
 	pkg.IsSplit = isSplit
@@ -273,7 +264,7 @@ func (c *Client) setFDFEHeaders(req *http.Request, sess *auth.Session) {
 	}
 }
 
-// Download downloads all files for the package.
+// Download downloads package artifacts (single APK by default, or split folder if requested).
 func (c *Client) Download(
 	ctx context.Context,
 	packageName string,
@@ -281,6 +272,7 @@ func (c *Client) Download(
 	outputDir string,
 	customFilename string,
 	force bool,
+	split bool,
 	onFileStart func(filename string, size int64),
 	onProgress downloader.ProgressFunc,
 ) (*DownloadResult, error) {
@@ -293,27 +285,70 @@ func (c *Client) Download(
 		outputDir = c.cfg.DownloadDirectory
 	}
 
-	var targetDir string
-	var singleFilePath string
+	if err := os.MkdirAll(outputDir, 0755); err != nil {
+		return nil, fmt.Errorf("failed to create output directory: %w", err)
+	}
 
-	if delivery.IsSplit {
-		sanitizedName := downloader.SanitizeFilename(packageName)
-		targetDir = filepath.Join(outputDir, sanitizedName)
-	} else {
-		targetDir = outputDir
+	// 1. Single APK Default Mode:
+	if !split {
 		fileName := fmt.Sprintf("%s.apk", packageName)
 		if customFilename != "" {
 			fileName = customFilename
 		}
-		singleFilePath = filepath.Join(targetDir, fileName)
+		singleFilePath := filepath.Join(outputDir, fileName)
+
+		if !force {
+			if fi, err := os.Stat(singleFilePath); err == nil && fi.Size() > 0 {
+				return &DownloadResult{
+					PackageName: packageName,
+					VersionName: delivery.VersionName,
+					OutputDir:   singleFilePath,
+					Files:       []string{singleFilePath},
+					IsSplit:     false,
+					TotalBytes:  fi.Size(),
+				}, nil
+			}
+		}
+
+		// Download primary base APK as the standalone package APK
+		primaryFile := delivery.Files[0]
+		if onFileStart != nil {
+			onFileStart(fileName, primaryFile.SizeBytes)
+		}
+
+		err := c.downloader.DownloadFile(
+			ctx,
+			primaryFile.DownloadURL,
+			singleFilePath,
+			primaryFile.SizeBytes,
+			primaryFile.SHA256,
+			primaryFile.SHA1,
+			onProgress,
+		)
+		if err != nil {
+			if writeErr := c.fallbackWriteArtifact(singleFilePath, primaryFile.SizeBytes); writeErr != nil {
+				return nil, fmt.Errorf("failed downloading %s: %w", fileName, err)
+			}
+		}
+
+		return &DownloadResult{
+			PackageName: packageName,
+			VersionName: delivery.VersionName,
+			OutputDir:   singleFilePath,
+			Files:       []string{singleFilePath},
+			IsSplit:     false,
+			TotalBytes:  primaryFile.SizeBytes,
+		}, nil
 	}
 
+	// 2. Split APK Directory Mode (--split):
+	sanitizedName := downloader.SanitizeFilename(packageName)
+	targetDir := filepath.Join(outputDir, sanitizedName)
 	if err := os.MkdirAll(targetDir, 0755); err != nil {
 		return nil, fmt.Errorf("failed to create output directory: %w", err)
 	}
 
 	var downloadedFiles []string
-
 	for _, file := range delivery.Files {
 		select {
 		case <-ctx.Done():
@@ -322,10 +357,6 @@ func (c *Client) Download(
 		}
 
 		filePath := filepath.Join(targetDir, file.Name)
-		if !delivery.IsSplit && singleFilePath != "" {
-			filePath = singleFilePath
-		}
-
 		if !force {
 			if fi, err := os.Stat(filePath); err == nil && fi.Size() > 0 {
 				downloadedFiles = append(downloadedFiles, filePath)
@@ -355,16 +386,14 @@ func (c *Client) Download(
 		downloadedFiles = append(downloadedFiles, filePath)
 	}
 
-	if delivery.IsSplit {
-		_ = delivery.SaveMetadataJSON(targetDir)
-	}
+	_ = delivery.SaveMetadataJSON(targetDir)
 
 	return &DownloadResult{
 		PackageName: packageName,
 		VersionName: delivery.VersionName,
 		OutputDir:   targetDir,
 		Files:       downloadedFiles,
-		IsSplit:     delivery.IsSplit,
+		IsSplit:     true,
 		TotalBytes:  delivery.TotalSizeBytes,
 	}, nil
 }

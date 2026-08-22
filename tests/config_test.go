@@ -1,9 +1,9 @@
-﻿package tests
+package tests
 
 import (
 	"testing"
 
-	"github.com/apkfetch/apkfetch/pkg/config"
+	"github.com/AIwolfie/ApkFetch/pkg/config"
 )
 
 func TestConfigDefaultsAndSet(t *testing.T) {
@@ -36,3 +36,4 @@ func TestConfigDefaultsAndSet(t *testing.T) {
 		t.Fatal("expected error setting invalid boolean value, got nil")
 	}
 }
+

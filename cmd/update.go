@@ -1,4 +1,4 @@
-﻿package cmd
+package cmd
 
 import (
 	"encoding/json"
@@ -60,3 +60,4 @@ var updateCmd = &cobra.Command{
 		return nil
 	},
 }
+

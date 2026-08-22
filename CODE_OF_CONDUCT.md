@@ -29,3 +29,4 @@ community include:
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
 reported to the project team at `conduct@apkfetch.dev`.
+

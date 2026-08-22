@@ -1,9 +1,9 @@
-﻿package cmd
+package cmd
 
 import (
 	"fmt"
 
-	"github.com/apkfetch/apkfetch/pkg/config"
+	"github.com/AIwolfie/ApkFetch/pkg/config"
 	"github.com/spf13/cobra"
 )
 
@@ -100,3 +100,4 @@ func init() {
 	configCmd.AddCommand(configSetCmd)
 	configCmd.AddCommand(configListCmd)
 }
+
