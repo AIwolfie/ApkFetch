@@ -1,6 +1,11 @@
 ﻿<div align="center">
 
-# ⚡ APKFetch
+```text
+ ⣎⣱ ⣀⡀ ⡇⡠ ⣏⡉ ⢀⡀ ⣰⡀ ⢀⣀ ⣇⡀
+ ⠇⠸ ⡧⠜ ⠏⠢ ⠇  ⠣⠭ ⠘⠤ ⠣⠤ ⠇⠸
+```
+
+# APKFetch
 
 ### The High-Performance, Cross-Platform Google Play Downloader CLI
 
@@ -19,15 +24,6 @@
   <a href="#-security--privacy">Security</a> •
   <a href="#-contributing">Contributing</a>
 </p>
-
-```
-  ____   ____  _  ______ _____ _____ _____ ____ _   _ 
- / _ \ \ / / |/ / |  ___|  ___|_   _/  ___|  _ \ | | |
-/ /_\ \ V /| ' /  | |_  | |__   | | \ `--.| | | | |_| |
-|  _  |\ / | . \  |  _| |  __|  | |  `--. \ | | |  _  |
-| | | || | | |\ \ | |   | |___  | | /\__/ / |_/ / | | |
-\_| |_/\_/ \_| \_/ \_|   \____/  \_/ \____/|____/\_| |_/
-```
 
 **APKFetch** is a production-grade, zero-telemetry command-line application built to streamline authenticating and downloading Android applications directly from the Google Play Store. It natively handles modern Android App Bundles (Split APKs, architecture-specific binaries, localization resources), hardware profile emulation, resumable chunked streaming, and cryptographic verification.
 
@@ -164,6 +160,11 @@ Saved to:
 apkfetch download com.spotify.music --bundle
 ```
 *Produces `./downloads/com.spotify.music.apks` containing all splits and descriptor metadata.*
+
+### 5. Concurrent Batch Downloads
+```bash
+apkfetch batch apps.txt --concurrency 4 --output ./downloads
+```
 
 ---
 

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -27,9 +26,6 @@ var (
 
 func NewTerminal(out, errOut io.Writer) *Terminal {
 	noColor := os.Getenv("NO_COLOR") != "" || os.Getenv("TERM") == "dumb"
-	if runtime.GOOS == "windows" && os.Getenv("WT_SESSION") == "" && os.Getenv("ANSICON") == "" {
-		// Basic cmd.exe without ANSI support check
-	}
 	return &Terminal{
 		out:      out,
 		errOut:   errOut,
@@ -90,6 +86,16 @@ func (t *Terminal) Header(version string) {
 		return
 	}
 	fmt.Fprintf(t.out, "%s %s\n", t.color(Cyan+Bold, "◉ APKFetch"), t.color(Gray, version))
+}
+
+func (t *Terminal) Banner(version string) {
+	if t.quiet || t.jsonMode {
+		return
+	}
+	banner := ` ⣎⣱ ⣀⡀ ⡇⡠ ⣏⡉ ⢀⡀ ⣰⡀ ⢀⣀ ⣇⡀
+ ⠇⠸ ⡧⠜ ⠏⠢ ⠇  ⠣⠭ ⠘⠤ ⠣⠤ ⠇⠸`
+	fmt.Fprintln(t.out, t.color(Cyan+Bold, banner))
+	fmt.Fprintf(t.out, " %s %s\n\n", t.color(White+Bold, "APKFetch"), t.color(Gray, version))
 }
 
 func (t *Terminal) Step(msg string) {
@@ -199,12 +205,12 @@ func (t *Terminal) JSON(v interface{}) {
 
 // Spinner provides an animated CLI indicator for background tasks.
 type Spinner struct {
-	term    *Terminal
-	msg     string
-	stopCh  chan struct{}
-	doneCh  chan struct{}
-	mu      sync.Mutex
-	active  bool
+	term   *Terminal
+	msg    string
+	stopCh chan struct{}
+	doneCh chan struct{}
+	mu     sync.Mutex
+	active bool
 }
 
 func (t *Terminal) StartSpinner(msg string) *Spinner {
@@ -227,7 +233,6 @@ func (t *Terminal) StartSpinner(msg string) *Spinner {
 		for {
 			select {
 			case <-s.stopCh:
-				// Clear line
 				fmt.Fprintf(t.out, "\r\033[K")
 				return
 			case <-time.After(80 * time.Millisecond):
